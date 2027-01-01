@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sanket Choudhary, AI engineer</title>
+<meta name="description" content="Sanket Choudhary builds LLM agents and speech systems in Python and measures how often they fail. MSc Speech Technology, University of Groningen.">
+<link rel="canonical" href="https://sanket-choudhary-12.github.io/v2/">
+<meta property="og:type" content="website"><meta property="og:url" content="https://sanket-choudhary-12.github.io/v2/">
+<meta property="og:title" content="Sanket Choudhary, AI engineer">
+<meta property="og:description" content="Breathe out to scroll. A neural network learns my face while you watch. I build AI agents, then test them until they hold up.">
+<meta property="og:image" content="https://sanket-choudhary-12.github.io/v2/assets/og.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ecf0f2">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/instrument.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/portrait.webp" as="image">
+<link rel="preload" href="assets/cover.webp" as="image">
+<link rel="modulepreload" href="engine.js"><link rel="modulepreload" href="breath.js"><link rel="modulepreload" href="cursor.js">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Sanket Choudhary","jobTitle":"AI engineer","url":"https://sanket-choudhary-12.github.io/v2/","email":"sanketchoudhary.ai@gmail.com","affiliation":{"@type":"CollegeOrUniversity","name":"University of Groningen"},"sameAs":["https://github.com/sanket-choudhary-12","https://linkedin.com/in/sanket-choudhary-825078245"]}</script>
+</head>
+<body>
+<a class="skip" href="#mind">Skip to content</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="#top">Sanket Choudhary</a>
+  <nav aria-label="Main">
+    <a class="opt" href="#mind">About</a><a class="opt" href="#skills">Skills</a><a class="opt" href="#bank">Projects</a><a class="opt" href="#experience">Experience</a><a href="#contact">Contact</a><a class="cv" href="../Sanket_Choudhary_Resume.pdf">Resume</a>
+  </nav>
+</header>
+<div id="air" class="air" role="region" aria-label="Breath control">
+  <p id="airmsg" role="status"></p>
+  <button id="breathe" type="button" aria-pressed="false" data-short="Breathe"><i aria-hidden="true"></i><span>Breathe to scroll</span></button>
+</div>
+
+<main>
+<section id="top" class="hero" data-scene="0">
+  <h1 aria-label="Sanket Choudhary"><span class="w" id="first" aria-hidden="true">Sanket</span><span class="w" id="sur" aria-hidden="true">Choudhary</span></h1>
+  <div class="intro">
+    <p class="lead">I build AI agents that take real actions, and I test them until they hold up.</p>
+    <div class="links"><button id="start" class="btn solid" type="button" data-short="Breathe">Scroll with your breath</button><button id="play" class="btn" type="button">Hear my voice</button></div>
+    <p id="note" class="fine" role="status">Breathe out to go down. Take a long breath in to go back up.</p>
+  </div>
+</section>
+
+<section id="mind" data-scene="1">
+  <div id="pad" aria-hidden="true"></div>
+  <div class="col">
+    <h2>This neural network has never seen me. Give it ten seconds.</h2>
+    <p>It starts as noise and learns my portrait from scratch, on your device. Press and drag across my face to damage its memory, then watch it learn again.</p>
+    <dl class="nums live"><div><dt>training step</dt><dd id="step">0</dd></div><div><dt id="errt">average error</dt><dd id="err">50%</dd></div></dl>
+    <div class="links"><button id="forget" class="btn" type="button">Make it forget me</button></div>
+    <p class="fine" id="mindnote"><span id="nw">84,513</span> weights. Orange dots are where it is still wrong.</p>
+  </div>
+  <div class="col" id="about">
+    <h2>I learn the same way.</h2>
+    <p class="big">I build something, measure where it fails, and fix it.</p>
+    <p>I am doing an MSc in Speech Technology at the University of Groningen, with a focus on AI engineering. I write Python, and I build, test and deploy agents that use tools.</p>
+    <p>I am early in my career and I close gaps quickly. I am available full-time from summer 2027.</p>
+  </div>
+</section>
+
+<section id="learning" data-scene="9" class="dark">
+  <div class="pin">
+    <h2>Still training. Improving fast.</h2>
+    <p class="day" aria-hidden="true">Day <b id="day">0</b></p>
+    <p class="proj-now" aria-hidden="true"><strong id="repo">Fake news detection</strong><span id="mile"></span></p>
+    <p class="fine" aria-hidden="true"><span id="count">1</span> of <span id="total">45</span> public projects on GitHub</p>
+    <ol class="vh" id="milelist"><li>Day 0: Fake news detection. The first one. Logistic regression on news articles.</li><li>Day 18: Cats and dogs classifier. A convolutional network, 18 days in.</li><li>Day 39: Film review sentiment. An LSTM that reads film reviews.</li><li>Day 63: Hate speech detection with BERT. A fine-tuned transformer, two months in.</li><li>Day 269: Deep research agent. A LangGraph agent that searches the web.</li><li>Day 347: YouTube chatbot with RAG. Answers that come from retrieved sources.</li><li>Day 857: Voice-based Python tutor. Speech in, speech out, with my university team.</li><li>Day 893: Expense tracker MCP server. Tools for Claude, with measured precision and recall.</li><li>Day 929: Bank support agent. Eleven tools, 29 test conversations and a safety gate.</li><li>Day 937: This website. It learns my face while you watch. Still going.</li></ol>
+  </div>
+</section>
+
+<section id="skills" data-scene="2">
+  <div class="col">
+    <h2>What I work with</h2>
+    <div id="groups"></div><noscript><p>Python, SQL, LangGraph, LangChain, MCP, RAG, vector search, LLM evaluation, speech recognition, text-to-speech, TensorFlow, scikit-learn, Hugging Face, FastAPI, PostgreSQL, pytest and GitHub Actions.</p></noscript>
+  </div>
+</section>
+
+<article id="bank" class="proj dark ink" data-scene="4">
+  <div class="col">
+    <h2>Bank Support Agent</h2>
+    <p class="big">The model proposes. Code decides.</p>
+    <p>An agent for a fictional bank. It answers from 697 policy documents and can freeze cards or move money. The model never changes data itself: rules in Python check every action, then the customer confirms it.</p>
+    <dl class="nums"><div><dt>test conversations passed in the final run</dt><dd>29 of 29</dd></div><div><dt>proposed actions refused by code</dt><dd>2 of 15</dd></div></dl>
+    <div class="try">
+      <label for="amt">Move <output id="amtv" for="amt">$800</output> between accounts</label>
+      <input id="amt" type="range" min="100" max="4000" step="100" value="800">
+      <p id="verdict" role="status">Rules pass. The customer confirms, and it runs.</p>
+    </div>
+    <div class="bars" role="img" aria-label="Right document in the top 4: vectors 80 percent, hybrid 78 percent, hybrid with reranker 73 percent, keywords 47 percent">
+      <p>Right document in the top 4, over 45 questions</p>
+      <div style="--v:.8"><span>Vectors</span><b>80%</b></div><div style="--v:.778"><span>Hybrid</span><b>78%</b></div><div style="--v:.733"><span>Hybrid, reranked</span><b>73%</b></div><div style="--v:.467"><span>Keywords</span><b>47%</b></div>
+    </div>
+    <p class="fine">I fixed the agent using these same conversations, so new ones will probably score lower.</p>
+    <p class="stack">LangGraph, Gemini, RAG, FastAPI, Streamlit, SQLite, pytest</p>
+    <a class="btn" href="https://github.com/sanket-choudhary-12/bank-support-agent">See the code<span class="vh"> for Bank Support Agent</span></a>
+  </div>
+</article>
+
+<article id="expense" class="proj dark" data-scene="5">
+  <div class="col">
+    <h2>Expense Tracker MCP Server</h2>
+    <p class="big">Every dot is a payment. The bright columns come back each month.</p>
+    <p>Give Claude your bank statement and ask which subscriptions you pay for. The model understands the question. Code does everything that must be exact: amounts, totals, duplicates and recurring payments.</p>
+    <dl class="nums"><div><dt>precision, against 68.8% for a simple rule</dt><dd>99.6%</dd></div><div><dt>recall, against 85.8% for the same rule</dt><dd>100%</dd></div></dl>
+    <p class="fine">Measured on 30 synthetic statements with 14,316 payments. Real statements are messier.</p>
+    <p class="stack">FastMCP, Python asyncio, PostgreSQL, pytest, GitHub Actions</p>
+    <a class="btn" href="https://github.com/sanket-choudhary-12/expense-tracker-mcp">See the code<span class="vh"> for Expense Tracker MCP Server</span></a>
+  </div>
+</article>
+
+<article id="tutor" class="proj hot" data-scene="6">
+  <div class="col">
+    <h2>Voice-Based Python Tutor</h2>
+    <p class="big">It asks out loud, listens, and grades your answer.</p>
+    <p>A spoken quiz, built as a university team project. Whisper turns your answer into text, a language model scores it and finds weak topics, and a synthetic voice asks the next question.</p>
+    <p class="heard"><s>two pull</s> <ins>tuple</ins></p>
+    <p>That is what Whisper heard when someone answered “tuple”. Giving it a Python vocabulary prompt reduces mistakes like that.</p>
+    <p class="stack">faster-whisper, LangChain, Groq, edge-tts, Pydantic, Streamlit</p>
+    <a class="btn" href="https://github.com/sanket-choudhary-12/python-tutor">See the code<span class="vh"> for Voice-Based Python Tutor</span></a>
+  </div>
+</article>
+
+<section id="failures" data-scene="7">
+  <div class="col">
+    <h2>What failed, and what I changed</h2>
+    <p>Models improve by measuring their errors. So do I.</p>
+    <div class="fail"><h3>A passing test hid a mistake</h3><p>A customer asked for rush delivery, which the account did not have. The agent ordered another option without asking, and my test still passed. It now checks what happened before the customer replied, too.</p></div>
+    <div class="fail"><h3>A better prompt did not fix it</h3><p>With a new instruction, the agent still chose for the customer in 2 of 4 runs. I moved the rule into Python, where the model cannot skip it. Then it passed 4 of 4.</p></div>
+    <div class="fail"><h3>The smarter search was too slow</h3><p>Reranking took 1.4 seconds per search instead of 10 milliseconds, and found the right document less often. I left it off.</p></div>
+  </div>
+</section>
+
+<section id="experience" data-scene="7b">
+  <div class="col">
+    <h2>Experience and education</h2>
+    <ol class="hist">
+      <li><time>Sep 2026 to Aug 2027, expected</time><h3>MSc Speech Technology</h3><p>University of Groningen, Netherlands. Speech recognition, speech synthesis, speaker recognition, and machine and deep learning for speech.</p></li>
+      <li><time>May to June 2023</time><h3>Front-End Development Intern</h3><p>Mxpertz, Indore, India. Built responsive components with HTML, CSS and JavaScript in an existing production codebase.</p></li>
+      <li><time>2022 to 2025</time><h3>Bachelor of Computer Applications</h3><p>Devi Ahilya Vishwavidyalaya, India. CGPA 7.90 out of 10. Algorithms, databases, operating systems, networks, AI and machine learning.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="contact" data-scene="8">
+  <figure class="poster"><img id="poster" src="assets/cover.webp" width="1000" height="1000" alt="Portrait of Sanket, smiling, in a navy quarter-zip sweater"></figure>
+  <div class="col">
+    <h2>Breathe in. Say hello.</h2>
+    <p class="big">I am looking for a team where I can keep learning this fast.</p>
+    <p id="tally" hidden></p>
+    <p class="mail"><a href="mailto:sanketchoudhary.ai@gmail.com">sanketchoudhary.ai<wbr>@gmail.com</a></p>
+    <p class="links"><a class="btn solid" href="../Sanket_Choudhary_Resume.pdf">Resume (PDF)</a><a class="btn" href="https://linkedin.com/in/sanket-choudhary-825078245">LinkedIn</a><a class="btn" href="https://github.com/sanket-choudhary-12">GitHub</a></p>
+    <form id="match">
+      <h3><label for="jd">See how I match your vacancy</label></h3>
+      <p class="fine" id="jdhelp">Paste a job description to see which skills match my resume. It is a simple keyword match, and the text stays in your browser.</p>
+      <textarea id="jd" rows="5" aria-describedby="jdhelp"></textarea>
+      <div class="links"><button class="btn solid" type="submit">Find matches</button><button class="btn" type="button" id="demo">Use an example</button></div>
+      <div id="result" role="status"></div>
+    </form>
+    <p class="fine end">Leeuwarden, Netherlands. Built with plain JavaScript and WebGL. Sound from your microphone stays on your device.</p>
+  </div>
+</section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>
