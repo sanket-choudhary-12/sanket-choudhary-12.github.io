@@ -97,7 +97,7 @@ function drawLens(time) {
 }
 
 /* ---------- inbox: your letters turn into numbers and fly into my head ---------- */
-const INBOX_KEY = ''; // a public Web3Forms access key. Without one, the visitor's own email app opens with the message filled in
+const INBOX_KEY = 'dcfcd384-9fb7-496b-a0ae-f69518fefe38'; // a public Web3Forms access key. Without one, the visitor's own email app opens with the message filled in
 const TO = 'sanketchoudhary.ai@gmail.com', form = $('#inbox'), msg = $('#msg'), told = t => { $('#sent').textContent = t; };
 msg.addEventListener('input', () => { $('#codes').textContent = [...msg.value].slice(-60).map(c => c.codePointAt(0)).join(' '); });
 function flyIn() {
