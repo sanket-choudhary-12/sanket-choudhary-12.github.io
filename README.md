@@ -1,22 +1,11 @@
-# sanket-choudhary-12.github.io
+# My portfolio
 
-My portfolio. Theme: still training, improving fast.
+https://sanket-choudhary-12.github.io
 
-A speech model tries to hear my name and gets it wrong before it gets it right. The guesses are real: I ran Whisper tiny, base and small on my own recording, at several temperatures, and sorted the results from worst to best. The rest of the page is one body of about 55,000 particles that turns from a spectrogram of my voice into 45 public projects, my portrait (with a real 3 by 3 convolution in the vertex shader), a skills map, my main projects and a poster.
+- **Inside my mind** (`nerve.js`): a lens on my portrait shows its pixel values. Click, and the camera zooms until the photo is numbers, then slips between them into a nervous system made of streaming digits. Words roam along the nerves, and each leads one level deeper.
+- **Inbox** (`main.js`): letters turn into character codes and fly into the portrait.
+- **A network that learns my portrait** (`mind.js`): 84,513 weights, trained from random values with Adam in a web worker. Drag across the face to damage its memory and it learns again.
+- **Neural cursor** (`cursor.js`): a softmax over distance and direction guesses the next click. Each click updates its weights.
+- **Particles** (`engine.js`): one WebGL2 body of about 47,000 points for every scene.
 
-You can hum to scroll. Pitch is detected in the browser, and no audio leaves it.
-
-Plain HTML, CSS, JavaScript and WebGL2. No framework and no build step.
-
-```bash
-python3 -m http.server
-```
-
-| File | What it does |
-|---|---|
-| `engine.js` | WebGL2 particle engine and shaders |
-| `main.js` | scroll scenes, sound, pitch detection, filters, vacancy matcher |
-| `voice.js` | spectrogram of my recording |
-| `style.css`, `index.html` | layout and content |
-
-Fonts: [Anybody](https://github.com/Etcetera-Type-Co/Anybody) and [Instrument Sans](https://github.com/Instrument/instrument-sans), SIL Open Font License.
+No frameworks and no build step.

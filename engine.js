@@ -1,22 +1,17 @@
-// The Forward Pass: one particle body, morphing between shapes. Raw WebGL2, no libraries.
-export const CAM = 3.4;
-export const MAX_SKILLS = 40, MAX_LINKS = 16, BINS = 128, ROWS = 48;
+// One body of particles, morphing between shapes. Raw WebGL2, no libraries.
+export const CAM = 3.4, MAX_SKILLS = 40;
 
 const VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 in vec2 a_uv; in vec4 a_r; in float a_j;
 uniform int u_A, u_B;
-uniform float u_mix, u_time, u_aspect, u_px, u_intro, u_count, u_scan, u_gate, u_rowShift, u_sizeK, u_dim;
+uniform float u_mix, u_time, u_aspect, u_px, u_intro, u_count, u_gate, u_sizeK, u_dim, u_air, u_prog, u_nDots;
 uniform vec4 u_poseA, u_poseB;   // offset x, offset y, scale, brightness
 uniform vec2 u_rotA, u_rotB;     // yaw, pitch
 uniform vec4 u_lowA, u_hiA, u_lowB, u_hiB;
 uniform vec3 u_ptr;              // world x, y, strength
-uniform vec2 u_lens;             // kernel position in image space
-uniform float u_kernel[9];
 uniform vec3 u_skill[${MAX_SKILLS}]; uniform float u_skillW[${MAX_SKILLS}]; uniform int u_nSkill;
-uniform vec4 u_link[${MAX_LINKS}]; uniform float u_linkW[${MAX_LINKS}];
-uniform sampler2D u_img, u_audio, u_poster;
-uniform float u_level, u_prog, u_nDots;
+uniform sampler2D u_img, u_net, u_poster, u_neuron;
 vec3 g_paint=vec3(0.);
 out vec4 v_col;
 const float PI = 3.14159265, TAU = 6.2831853;
@@ -26,59 +21,29 @@ mat3 rot(vec2 a){ float c=cos(a.x),s=sin(a.x),d=cos(a.y),e=sin(a.y);
   return mat3(1,0,0, 0,d,e, 0,-e,d) * mat3(c,0,-s, 0,1,0, s,0,c); }
 float land(vec2 p){ return .42*dot(p,p)*.62 + .13*sin(p.x*3.1+.6)*cos(p.y*2.7) + .06*sin(p.x*6.3+p.y*4.); }
 
+
 // returns position, and writes heat (0..1 colour) and size
 vec3 shape(int id, out float heat, out float size){
   float t=u_time; heat=.5; size=1.; vec4 r=a_r;
-  if(id==0){                                            // spectrogram terrain
-    float row=floor(a_j*${ROWS}.), x=r.x;
-    float h=texture(u_audio, vec2(x*.98+.01,(row+.5)/${ROWS}.)).r;
-    float d=(row+u_rowShift)/${ROWS}.;
-    float fade=smoothstep(0.,.06,d)*(1.-smoothstep(.7,1.,d));
-    heat=.12+h*.95; size=(.95+h*1.5)*fade;
-    return vec3((x-.5)*4.6, h*.95*smoothstep(0.,.05,x)*smoothstep(1.,.9,x), 1.1-d*3.4);
+  if(id==0){                                            // a neuron, in ink. Signals leave the cell body; breath fills it.
+    vec4 n=texelFetch(u_neuron,ivec2(gl_VertexID%256,gl_VertexID/256),0); float s=n.w;
+    float f=fract(s*1.15-t*.20), fire=exp(-pow((f-.5)*15.,2.))*(.35+.65*step(.5,fract(r.w*7.)));
+    heat=clamp(fire,0.,1.); size=(1.28-.72*min(s,1.))*(1.+fire*.8);
+    vec3 p=n.xyz*(1.+u_air*(.05+.11*min(s,1.2)));
+    return p+.022*s*vec3(sin(t*.7+p.y*3.),cos(t*.6+p.x*2.5),sin(t*.5+p.x*3.));
   }
-  if(id==1){                                            // portrait: sound ripples through it, and a real 3x3 convolution reads it
-    vec2 uv=a_uv; vec4 c=texture(u_img,uv); float px=2./300., o=0.; int k=0;
-    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) o+=u_kernel[k++]*texture(u_img,uv+vec2(x,y)*px).r;
-    float l=c.r, z=c.b*.75-.2, on=step(.001,u_scan)*step(u_scan,1.139), edge=exp(-pow((uv.y-u_scan)*80.,2.))*on;
-    vec2 q=abs(uv-u_lens); float box=max(q.x,q.y), lens=step(box,.10), rim=lens*step(.092,box);
-    float g=clamp(abs(o),0.,1.), f=max(step(uv.y,u_scan)*step(u_scan-.13,uv.y)*on,lens);  // a passing band and a small window, never the whole face
-    heat=mix(.14+l*.95,.35+g*.9,f); size=mix(.34+l*1.35,g*1.7,f);
-    z+=f*g*.10+edge*.1+lens*.06; heat=max(heat,max(edge,rim)); size=max(size,max(edge*1.5,rim*1.3));
-    z+=sin(length(uv-vec2(.5,.62))*46.-t*4.5)*(.006+.10*u_level);          // rings leave the mouth
-    float rag=smoothstep(.30,.50,abs(uv.x-.5))+smoothstep(.78,1.,uv.y);     // the edges dissolve into waves
-    float wave=sin(uv.x*34.-t*2.6+floor(uv.y*75.)*.35); size*=1.-.5*clamp(rag,0.,1.);
-    return vec3((uv.x-.5)*1.9,-(uv.y-.5)*1.9+wave*(.003+.022*u_level+.045*rag),z);
-  }
-  if(id==8){                                            // the poster, painted in its own colours
-    vec2 uv=r.xy; g_paint=texture(u_poster,uv).rgb; heat=0.; size=2.1;
-    return vec3((uv.x-.5)*1.9,-(uv.y-.5)*1.9,0.);
-  }
-  if(id==9){                                            // learning: noise on the left becomes a clean signal on the right
-    float aw=u_aspect*2.1;
-    if(a_j<.24){ int k=int(a_j/.24*u_nDots); float x=(float(k)+.5)/u_nDots, on=smoothstep(x-.5/u_nDots-.002,x-.5/u_nDots+.004,u_prog);
-      float now=exp(-pow((x-u_prog)*u_nDots*.9,2.)); float nar=u_aspect<.9?.55:1.; vec3 g=gauss(r)*(.014+.012*on+.035*now)*nar;
-      heat=.15+.85*on; size=(.5+on*.75+now*.6)*nar; float y=-.34+.62*nar*x*x+(1.-x)*.16*sin(float(k)*2.4);
-      return vec3((x-.5)*aw*.94,y+.10,.12)+g; }
-    float x=r.x, n=pow(1.-x,1.4), sN=floor(r.y*26.), q=sN/25.-.5;
-    float noise=sin(x*61.+sN*7.3+t*1.1)*sin(x*23.-sN*3.1-t*.7)+.6*sin(x*143.+sN*13.7+t*2.);
-    float clean=sin(x*26.-t*2.2+q*1.2);
-    float nr=u_aspect<.9?.55:1.; float y=-.34+.62*nr*x*x+noise*n*.24+clean*(1.-n)*.085+q*(.10+.30*n), lit=smoothstep(u_prog+.01,u_prog-.03,x);
-    heat=.08+lit*(.25+.6*(1.-n)); size=(.45+lit*.5)*nr; return vec3((x-.5)*aw,y,q*.9);
+  if(id==1){                                            // the portrait, exactly as the network currently remembers it
+    vec2 uv=a_uv; vec4 c=texture(u_img,uv); float l=texture(u_net,uv).r, err=abs(l-c.r), ink=1.-l;
+    heat=smoothstep(.10,.34,err); size=.16+1.34*pow(ink,.85)+heat*.35;
+    float z=(c.b-.35)*.55+heat*(r.x-.3)*.35;
+    float y=-(uv.y-.5)*1.9, w=smoothstep(.45,.95,uv.y);
+    return vec3((uv.x-.5)*1.9*(1.+.022*u_air*w),y+.012*u_air*(1.-w),z+.05*u_air*w);
   }
   if(id==2){                                            // skill clouds
     int k=int(a_j*float(u_nSkill)*1.18);
     if(k>=u_nSkill){ heat=.1; size=.5; return gauss(r.wzyx)*1.5; }
-    float w=u_skillW[k]; heat=.25+w*.75; size=.5+w*.7;
+    float w=u_skillW[k]; heat=smoothstep(.2,.9,w); size=.6+w*.8;
     vec3 g=gauss(r); return u_skill[k]+g*(.085+.06*w)*(1.+.12*sin(t*1.3+r.w*TAU));
-  }
-  if(id==3){                                            // attention links
-    int k=int(a_j*${MAX_LINKS}.); vec4 L=u_link[k]; float w=u_linkW[k];
-    float u=fract(r.x+t*(.03+.05*r.y)); float e=smoothstep(0.,1.,u);
-    vec2 p=vec2(mix(L.x,L.z,u),mix(L.y,L.w,e));
-    float sp=(.006+.02*sin(PI*u))*(.4+w);
-    heat=w; size=(.3+w*.9)*smoothstep(0.,.04,u)*smoothstep(1.,.96,u);
-    vec3 g=gauss(r.yzwx); return vec3(p+g.xy*sp, g.z*.1*sin(PI*u));
   }
   if(id==4){                                            // the gate: model proposes, code decides
     if(a_j<.16){ bool second=a_j>.105; float a=TAU*r.x, R=.30+.07*pow(r.y,2.);
@@ -99,12 +64,10 @@ vec3 shape(int id, out float heat, out float size){
     else { a=r.x*TAU; y=floor(r.y*12.)+a/TAU; heat=.2+.25*r.z; size=.85; R+=(r.z-.5)*.10; y+=(fract(r.w*31.)-.5)*.3; }
     a+=t*.12; return vec3(cos(a)*R,(y/12.5-.5)*1.75,sin(a)*R);
   }
-  if(id==6){                                            // voice orb
-    float n=a_j*u_count; float y=1.-2.*a_j, a=n*2.39996323; float s=sqrt(1.-y*y);
-    vec3 d=vec3(cos(a)*s,y,sin(a)*s);
-    float h=texture(u_audio,vec2(abs(d.y)*.6+.03,.02+.35*abs(d.x))).r;
-    float w=sin(d.y*9.-t*2.2)*.5+.5; heat=clamp(.18+h*.9+w*.2,0.,1.); size=.6+h*.9;
-    return d*(.62+h*.3+.035*w);
+  if(id==6){                                            // a voice, as a sphere
+    float n=a_j*u_count; float y=1.-2.*a_j, a=n*2.39996323; float s=sqrt(1.-y*y); vec3 d=vec3(cos(a)*s,y,sin(a)*s);
+    float talk=.45+.35*sin(t*1.9)*sin(t*.73), h=smoothstep(.0,.85,sin(d.y*9.-t*2.6)*sin(d.x*6.+t*1.1)+.35*cos(d.z*7.-t))*talk*1.5;
+    heat=clamp(h*1.3,0.,1.); size=.42+h*1.5; return d*(.56+h*.30+.05*u_air);
   }
   if(id==7){                                            // loss landscape with a descent path
     if(a_j<.07){ float u=pow(r.x,.8); float R=1.45*(1.-u)*(1.-u*.15)+.02, a=2.2+u*5.5;
@@ -112,6 +75,22 @@ vec3 shape(int id, out float heat, out float size){
       heat=1.; size=1.1+b*1.9; vec3 g=gauss(r.yzwx)*.014; return vec3(p.x,land(p)-.42+.025,p.y)+g; }
     vec2 p; float line=floor(r.y*44.)/43.*2.-1.; float s=r.x*2.-1.;
     p=(r.z<.5?vec2(s,line):vec2(line,s))*1.45; heat=.15+.3*land(p); size=.62; return vec3(p.x,land(p)-.42,p.y);
+  }
+  if(id==8){                                            // the poster, painted in its own colours
+    vec2 uv=r.xy; g_paint=texture(u_poster,uv).rgb; heat=0.; size=2.1;
+    return vec3((uv.x-.5)*1.9,-(uv.y-.5)*1.9,0.);
+  }
+  if(id==9){                                            // learning: noise on the left becomes a clean signal on the right
+    float aw=u_aspect*2.1;
+    if(a_j<.24){ int k=int(a_j/.24*u_nDots); float x=(float(k)+.5)/u_nDots, on=smoothstep(x-.5/u_nDots-.002,x-.5/u_nDots+.004,u_prog);
+      float now=exp(-pow((x-u_prog)*u_nDots*.9,2.)); float nar=u_aspect<.9?.55:1.; vec3 g=gauss(r)*(.014+.012*on+.035*now)*nar;
+      heat=.15+.85*on; size=(.5+on*.75+now*.6)*nar; float y=-.34+.62*nar*x*x+(1.-x)*.16*sin(float(k)*2.4);
+      return vec3((x-.5)*aw*.94,y+.10,.12)+g; }
+    float x=r.x, n=pow(1.-x,1.4), sN=floor(r.y*26.), q=sN/25.-.5;
+    float noise=sin(x*61.+sN*7.3+t*1.1)*sin(x*23.-sN*3.1-t*.7)+.6*sin(x*143.+sN*13.7+t*2.);
+    float clean=sin(x*26.-t*2.2+q*1.2);
+    float nr=u_aspect<.9?.55:1.; float y=-.34+.62*nr*x*x+noise*n*.24+clean*(1.-n)*.085+q*(.10+.30*n), lit=smoothstep(u_prog+.01,u_prog-.03,x);
+    heat=.08+lit*(.25+.6*(1.-n)); size=(.45+lit*.5)*nr; return vec3((x-.5)*aw,y,q*.9);
   }
   return vec3(0.);
 }
@@ -143,9 +122,35 @@ const FS = `#version 300 es
 precision mediump float; in vec4 v_col; uniform float u_cover; out vec4 o;
 void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.32,d)*v_col.a; o=vec4(v_col.rgb*a,a*u_cover); }`;
 
+
+// A neuron grown by branching: a cell body, dendrites, and one long axon. Each point keeps its distance from the cell.
+function grow(N) {
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, segs = [];
+  const branch = (p, d, len, rad, s, depth) => {
+    const steps = 7; let a = p;
+    for (let i = 0; i < steps; i++) {
+      d = d.map((v, k) => v + (rnd() - .5) * .42 * (k === 2 ? .8 : 1)); const m = Math.hypot(...d); d = d.map(v => v / m);
+      const b = a.map((v, k) => v + d[k] * len / steps), r = rad * (1 - .07 * i); segs.push([a, b, r, rad * (1 - .07 * (i + 1)), s + len * i / steps, s + len * (i + 1) / steps]); a = b;
+    }
+    if (depth < 5) { const n = depth < 1 || rnd() > .72 ? 3 : 2; for (let j = 0; j < n; j++) branch(a, d.map(v => v + (rnd() - .5) * 1.5), len * (.60 + rnd() * .24), rad * .56, s + len, depth + 1); }
+  };
+  for (let i = 0; i < 9; i++) { const a = -.42 + i / 8 * (Math.PI + .84), d = [Math.cos(a), Math.sin(a) * .86, (rnd() - .5) * 1.1]; branch(d.map(v => v * .09), d, .36 + rnd() * .16, .034, .04, 0); }
+  let a = [0, -.08, 0]; for (let i = 0; i < 46; i++) { const b = [.10 * Math.sin(i * .21), a[1] - .055, .05 * Math.sin(i * .3)], r = i % 7 === 6 ? .007 : .021; segs.push([a, b, r, r, .05 + i * .045, .05 + (i + 1) * .045]); a = b; }
+  const w = []; let sum = 0; for (const g of segs) { sum += Math.hypot(...g[0].map((v, k) => v - g[1][k])) * (.007 + g[2]); w.push(sum); }
+  const out = new Float32Array(Math.ceil(N / 256) * 256 * 4), soma = N * .09;
+  for (let i = 0; i < N; i++) {
+    const z = rnd() * 2 - 1, q = rnd() * 6.2832, c = Math.sqrt(1 - z * z), n = [Math.cos(q) * c, Math.sin(q) * c, z];
+    if (i < soma) { const R = .112 * Math.pow(rnd(), .25); out.set([n[0] * R * 1.05, n[1] * R * 1.15, n[2] * R, 0], i * 4); continue; }
+    const x = rnd() * sum; let lo = 0, hi = w.length - 1; while (lo < hi) { const m = lo + hi >> 1; w[m] < x ? lo = m + 1 : hi = m; }
+    const g = segs[lo], u = rnd(), r = (g[2] + (g[3] - g[2]) * u) * Math.sqrt(rnd());
+    out.set([...[0, 1, 2].map(k => g[0][k] + (g[1][k] - g[0][k]) * u + n[k] * r), g[4] + (g[5] - g[4]) * u], i * 4);
+  }
+  return out;
+}
+
 export function createEngine(canvas, img, poster, small) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
-  if (!gl || gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) < 2) return null;
+  if (!gl || gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) < 4) return null;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const P = gl.createProgram(), v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS);
   gl.attachShader(P, v); gl.attachShader(P, f);
@@ -164,7 +169,7 @@ export function createEngine(canvas, img, poster, small) {
     tex[o] = at(0); tex[o + 1] = at(1); tex[o + 2] = at(2); tex[o + 3] = 255;
     if (at(1) > 140) pts.push([(x + .5) / S, (y + .5) / S]);
   }
-  if (small) { pts.length = 0; const G = 236; for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const u = (x + .5) / G, v = (y + .5) / G; if (tex[((v * S | 0) * S + (u * S | 0)) * 4 + 1] > 140) pts.push([u, v]); } } // phones get a coarser, even grid
+  if (small) { pts.length = 0; const G = 220; for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const u = (x + .5) / G, v = (y + .5) / G; if (tex[((v * S | 0) * S + (u * S | 0)) * 4 + 1] > 140) pts.push([u, v]); } } // phones get a coarser, even grid
   for (let i = pts.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[pts[i], pts[j]] = [pts[j], pts[i]]; }
   const N = pts.length, data = new Float32Array(N * 7);
   for (let i = 0; i < N; i++) data.set([pts[i][0], pts[i][1], Math.random(), Math.random(), Math.random(), Math.random(), Math.random()], i * 7);
@@ -176,20 +181,23 @@ export function createEngine(canvas, img, poster, small) {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, d);
   };
-  texture(0, S, S, gl.RGBA8, gl.RGBA, tex); texture(1, BINS, ROWS, gl.R8, gl.RED, new Uint8Array(BINS * ROWS));
-  const pc = document.createElement('canvas'); pc.width = pc.height = 450; const px = pc.getContext('2d'); px.fillStyle = '#cb1b4f'; px.fillRect(0, 0, 450, 450); px.drawImage(poster, 0, 0, 450, 450);
-  texture(2, 450, 450, gl.RGBA8, gl.RGBA, new Uint8Array(px.getImageData(0, 0, 450, 450).data.buffer)); gl.uniform1i(U('u_poster'), 2); 
-  gl.uniform1i(U('u_img'), 0); gl.uniform1i(U('u_audio'), 1);
+  const tone = new Uint8Array(S * S), mask = new Uint8Array(S * S); for (let i = 0; i < S * S; i++) { tone[i] = tex[i * 4]; mask[i] = tex[i * 4 + 1]; }
+  texture(0, S, S, gl.RGBA8, gl.RGBA, tex); texture(1, S, S, gl.R8, gl.RED, tone);
+  const pc = document.createElement('canvas'), Q = 400; pc.width = pc.height = Q; const px = pc.getContext('2d'); px.fillStyle = '#ff4a1c'; px.fillRect(0, 0, Q, Q); px.drawImage(poster, 0, 0, Q, Q);
+  texture(2, Q, Q, gl.RGBA8, gl.RGBA, new Uint8Array(px.getImageData(0, 0, Q, Q).data.buffer));
+  gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 256, Math.ceil(N / 256), 0, gl.RGBA, gl.FLOAT, grow(N));
+  ['u_img', 'u_net', 'u_poster', 'u_neuron'].forEach((n, i) => gl.uniform1i(U(n), i));
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   let count = N;
   return {
     total: N, get count() { return count; },
     thin() { if (count > N * .4) count = Math.floor(count * .8); },
-    pixel: (u, v) => tex[(Math.min(S - 1, Math.max(0, Math.round(v * S))) * S + Math.min(S - 1, Math.max(0, Math.round(u * S)))) * 4],
-    audio(d) { gl.activeTexture(gl.TEXTURE1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, BINS, ROWS, gl.RED, gl.UNSIGNED_BYTE, d); },
+    tone, mask, size: S,
+    net(d) { gl.activeTexture(gl.TEXTURE1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, S, S, gl.RED, gl.UNSIGNED_BYTE, d); },
     resize(w, h, dpr) { canvas.width = w * dpr; canvas.height = h * dpr; gl.viewport(0, 0, canvas.width, canvas.height); gl.uniform1f(U('u_aspect'), w / h); gl.uniform1f(U('u_px'), canvas.height / 300 * .78); },
-    f: (n, v) => gl.uniform1f(U(n), v), i: (n, v) => gl.uniform1i(U(n), v), v2: (n, a) => gl.uniform2fv(U(n), a), v3: (n, a) => gl.uniform3fv(U(n), a), v4: (n, a) => gl.uniform4fv(U(n), a), fv: (n, a) => gl.uniform1fv(U(n + '[0]'), a), v3v: (n, a) => gl.uniform3fv(U(n + '[0]'), a), v4v: (n, a) => gl.uniform4fv(U(n + '[0]'), a),
+    f: (n, v) => gl.uniform1f(U(n), v), i: (n, v) => gl.uniform1i(U(n), v), v2: (n, a) => gl.uniform2fv(U(n), a), v3: (n, a) => gl.uniform3fv(U(n), a), v4: (n, a) => gl.uniform4fv(U(n), a), fv: (n, a) => gl.uniform1fv(U(n + '[0]'), a), v3v: (n, a) => gl.uniform3fv(U(n + '[0]'), a),
     draw(bg) { gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(U('u_count'), N); gl.uniform1f(U('u_sizeK'), Math.min(1.5, Math.sqrt(50000 / count))); gl.drawArrays(gl.POINTS, 0, count); },
   };
 }
