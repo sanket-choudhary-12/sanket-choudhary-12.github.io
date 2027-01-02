@@ -1,5 +1,4 @@
 import { createEngine, CAM, MAX_SKILLS } from './engine.js';
-import { Breath } from './breath.js';
 import { neuralCursor } from './cursor.js';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -60,20 +59,6 @@ function learn(p) {
 let gate = 0;
 $('#amt').oninput = e => { const v = +e.target.value, s = v >= 2000; gate = +s; $('#amtv').textContent = '$' + v.toLocaleString('en-US'); const m = s ? 'Rules pass, but it is $2,000 or more. The customer confirms, then a supervisor must approve it.' : 'Rules pass. The customer confirms, and it runs.'; if ($('#verdict').textContent !== m) $('#verdict').textContent = m; };
 
-/* ---------- vacancy matcher: plain keywords, nothing leaves the page ---------- */
-const HAVE = { Python: 'python', SQL: 'sql', JavaScript: 'javascript|js', LangGraph: 'langgraph', LangChain: 'langchain', 'AI agents': 'ai agents?|agentic|llm agents?|agents', 'Tool calling': 'tool[- ](?:calling|use)|function calling', MCP: 'mcp|model context protocol', 'Prompt engineering': 'prompt(?:ing| engineering)?s?', 'Structured outputs': 'structured outputs?', Guardrails: 'guardrails?', LLMs: 'llms?|large language models?|gen(?:erative )?ai', RAG: 'rag|retrieval[- ]augmented(?: generation)?', Embeddings: 'embeddings?', 'Vector search': 'vector (?:search|databases?|dbs?|stores?)|faiss', 'LLM evaluation': 'evals?|evaluation|evaluate', 'Speech recognition': 'asr|speech[- ](?:recognition|to[- ]text)|stt|whisper', 'Text-to-speech': 'tts|text[- ]to[- ]speech|speech synthesis', 'Machine learning': 'machine learning|ml', 'Deep learning': 'deep learning|neural networks?', Transformers: 'transformers?|bert', 'scikit-learn': 'scikit[- ]learn|sklearn', TensorFlow: 'tensorflow|keras', 'Hugging Face': 'hugging ?face', Pandas: 'pandas', NumPy: 'numpy', FastAPI: 'fastapi', 'REST APIs': 'rest(?:ful)?(?: apis?)?|apis?', PostgreSQL: 'postgres(?:ql)?', SQLite: 'sqlite', Pydantic: 'pydantic', 'Automated testing': 'pytest|unit tests?|automated tests?|testing', Git: 'git|github', 'CI/CD': 'ci ?/ ?cd|ci|github actions|continuous integration', Streamlit: 'streamlit', English: 'english' };
-const LACK = { PyTorch: 'pytorch', AWS: 'aws|amazon web services', Azure: 'azure', GCP: 'gcp|google cloud', Kubernetes: 'kubernetes|k8s', Terraform: 'terraform', Java: 'java', 'C++': 'c\\+\\+', 'C#': 'c#|\\.net', Go: 'golang', Rust: 'rust', Scala: 'scala', TypeScript: 'typescript', React: 'react', 'Node.js': 'node(?:\\.?js)?', Spark: 'spark|pyspark', Databricks: 'databricks', Snowflake: 'snowflake', Airflow: 'airflow', Kafka: 'kafka', MLflow: 'mlflow', dbt: 'dbt', 'Fine-tuning': 'fine[- ]?tun(?:e|ing)|lora', Dutch: 'dutch|nederlands', LlamaIndex: 'llama ?index', Docker: 'docker' };
-const find = (d, t) => Object.keys(d).filter(k => new RegExp(`(?<![\\w+#.-])(?:${d[k]})(?![\\w+#])`, 'i').test(t));
-const EXAMPLE = 'Junior AI Engineer. You build LLM agents in Python with LangGraph or LangChain, connect them to our APIs, and improve our RAG pipeline with better embeddings and evaluation. You write automated tests and work with Git and CI/CD. Experience with PostgreSQL, Docker and AWS is a plus. Good English is required.';
-const chips = (a, no) => `<ul class="chips ${no ? 'no' : ''}">${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
-$('#match').onsubmit = e => {
-  e.preventDefault(); const t = $('#jd').value, y = find(HAVE, t), n = find(LACK, t), r = $('#result');
-  if (!t.trim()) { r.textContent = 'Paste a job description first, or use the example.'; return; }
-  if (!y.length && !n.length) { r.textContent = 'I found no technical skills in that text. Try pasting the requirements section.'; return; }
-  r.innerHTML = `<strong>${y.length} of ${y.length + n.length} skills match</strong>${y.length ? '<p>On my resume</p>' + chips(y) : ''}${n.length ? '<p>Not on my resume yet</p>' + chips(n, 1) : ''}`;
-};
-$('#demo').onclick = () => { $('#jd').value = EXAMPLE; $('#match').requestSubmit(); };
-
 /* ---------- the network that learns my portrait (mind.js, in a worker) ---------- */
 let brain = null, fresh = null, netOn = false, known = false;
 function wake(E) {
@@ -85,55 +70,18 @@ function wake(E) {
   brain.postMessage({ tone: E.tone, mask: E.mask, size: E.size }); $('#forget').onclick = () => brain?.postMessage({ reset: 1 });
 }
 
-/* ---------- my voice ---------- */
-const clip = new Audio('assets/hello.m4a'); clip.preload = 'none'; let voice = null, heard = new Uint8Array(256);
-$('#play').onclick = async () => {
-  try {
-    if (!voice) { const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = .6; ctx.createMediaElementSource(clip).connect(an); an.connect(ctx.destination); voice = { ctx, an }; }
-    await voice.ctx.resume(); clip.currentTime = 0; await clip.play(); $('#play').textContent = 'Playing';
-  } catch { $('#play').textContent = 'Could not play'; }
-};
-clip.onended = () => { $('#play').textContent = 'Hear my voice'; };
-
-/* ---------- breath: out goes down, a long breath in goes up ---------- */
-let lungs = null, push = 0, outs = 0, airNow = { kind: 0, loud: 0, age: 0 };
-const say = t => { if ($('#airmsg').textContent !== t) $('#airmsg').textContent = t; }, panel = $('#air');
-function stopBreath(msg = '') {
-  lungs?.stream.getTracks().forEach(t => t.stop()); lungs?.ctx.close(); lungs = null; push = 0; airNow = { kind: 0, loud: 0, age: 0 };
-  panel.classList.remove('on', 'teach'); $('#breathe').setAttribute('aria-pressed', false); $('#breathe span').textContent = 'Breathe to scroll'; $('#start').textContent = 'Scroll with your breath'; say(msg); if (msg) setTimeout(() => say(''), 6000);
-}
-let asking = false;
-async function startBreath() {
-  if (asking) return; if (lungs) return stopBreath(); asking = true; clip.pause(); $('#play').textContent = 'Hear my voice';
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }), ctx = new AudioContext(), an = ctx.createAnalyser();
-    await ctx.resume(); ctx.createMediaStreamSource(stream).connect(an); lungs = { stream, ctx, b: new Breath(an, ctx.sampleRate), wait: 0 };
-    panel.classList.add('on', 'teach'); $('#breathe').setAttribute('aria-pressed', true); $('#breathe span').textContent = 'Cancel'; $('#start').textContent = 'Stop listening'; say('Breathe in through your nose, close to the microphone.');
-  } catch { const t = 'The microphone is blocked or missing. You can allow it in your browser settings.'; $('#note').textContent = t; if (scrollY > innerHeight * .5) { say(t); setTimeout(() => say(''), 6000); } }
-  asking = false;
-}
-$('#start').onclick = $('#breathe').onclick = startBreath;
-function breath(dt) {
-  const r = airNow = lungs.b.update(dt), go = lungs.b.stage === 'go';
-  if (r.event === 'heard-in') say('Good. Now blow out through your mouth.');
-  if (r.event === 'alike') say('Those two sounded the same. Breathe in through your nose again.');
-  if (r.event === 'ready') { panel.classList.remove('teach'); $('#breathe span').textContent = 'Listening'; say('It knows your breath now. Blow out to go down.'); lungs.wait = 0; }
-  if (!go) { lungs.wait += dt; if (lungs.wait > 9 && lungs.b.stage === 'in') { lungs.wait = -99; say('I cannot hear you yet. Move closer and breathe in louder.'); } return; }
-  lungs.wait += dt; if (lungs.wait > 7) say('');
-  if (r.event === 'exhale') { outs++; $('#tally').hidden = false; $('#tally').textContent = `You got here in ${outs} ${outs === 1 ? 'breath' : 'breaths'}.`; }
-  const label = r.kind > 0 ? 'Breathing in' : r.kind < 0 ? 'Breathing out' : 'Listening'; if ($('#breathe span').textContent !== label) $('#breathe span').textContent = label;
-  const speed = innerHeight * (.9 + 1.5 * r.loud);
-  if (r.kind < 0) push = lerp(push, speed, 1 - Math.exp(-dt * 7));                      // out: down, straight away
-  else if (r.kind > 0) push = r.age > .5 ? lerp(push, -speed * 1.15, 1 - Math.exp(-dt * 7)) : push * Math.exp(-dt * 3); // in: a short breath only slows you, a long one goes up
-  else push *= Math.exp(-dt * 1.5);                                                       // glide
-  if (Math.abs(push) > 8) scrollBy({ top: push * dt, behavior: 'instant' });
-}
-
-/* ---------- the name breathes: letters widen as air comes in ---------- */
+/* ---------- the name breathes: letters widen in a slow rhythm ---------- */
 const letters = [['#first', 'Sanket'], ['#sur', 'Choudhary']].flatMap(([s, t]) => { $(s).innerHTML = [...t].map(c => `<span>${c}</span>`).join(''); return [...$(s).children]; }), lw = letters.map(() => 0);
 function nameBreathes(time, air) {
   const phone = innerWidth < 821;
-  letters.forEach((e, i) => { const base = phone ? (i < 6 ? 118 : 76) : 83, v = heard[4 + i * 3] / 255 * (clip.paused ? 0 : 1), to = (Math.min(1, air) - .6) * 15 + Math.sin(time * 1.3 - i * .55) * 6 + v * 34 - (clip.paused ? 0 : 12); lw[i] += (to - lw[i]) * .12; e.style.fontStretch = clamp(base + lw[i] - (phone && i < 6 ? 8 : 0), 50, 150).toFixed(1) + '%'; });
+  letters.forEach((e, i) => { const base = phone ? (i < 6 ? 118 : 76) : 83, to = (air - .6) * 15 + Math.sin(time * 1.3 - i * .55) * 6 - 12; lw[i] += (to - lw[i]) * .12; e.style.fontStretch = clamp(base + lw[i] - (phone && i < 6 ? 8 : 0), 50, 150).toFixed(1) + '%'; });
+}
+
+/* ---------- the nerve on the last portrait: a way into my mind (nerve.js, loaded on arrival) ---------- */
+const inside = { open: false, mod: null, ready() { return this.mod ??= import('./nerve.js').then(m => m.createNerve({ still, poster: $('#poster'), vein: $('#vein'), onOpen: () => { inside.open = true; }, onClose: () => { inside.open = false; } })); } };
+$('#enter').onclick = () => inside.ready().then(n => n.enter()).catch(e => console.error('The nerve could not open', e));
+if (!still) { // signals run along the thickest branches
+  const g = $('#vein .spark'); [$('#vein .lead path'), ...$$('#vein .base path').slice(0, 26)].forEach((p, i) => { const c = p.cloneNode(), L = p.getTotalLength(); c.style.cssText = `stroke-dasharray:${Math.min(26, L * .3)} ${L + 40};--l:${-(L + 40)};animation-delay:${(-i * .37).toFixed(2)}s`; g.append(c); });
 }
 
 /* ---------- main loop ---------- */
@@ -153,7 +101,7 @@ function start() {
 
   const skW = new Float32Array(MAX_SKILLS);
   if (E) { const a = new Float32Array(MAX_SKILLS * 3); skills.forEach((s, i) => a.set(s.p, i * 3)); E.v3v('u_skill', a); E.i('u_nSkill', skills.length); E.f('u_nDots', REPOS.length); wake(E); if (!brain && !still) E.net(E.tone); }
-  const learnEl = els.findIndex(x => x.s.id === 9); let level = 0, wind = 0, air = .5, lastHurt = 0;
+  const learnEl = els.findIndex(x => x.s.id === 9); let air = .5, lastHurt = 0;
   const ptr = { x: 0, y: 0, tx: 0, ty: 0, on: 0, live: false, at: -9 }; let gateNow = 0, intro = still ? 1 : 0, time = 0, last = 0, slow = 0, frames = 0;
   const move = e => { ptr.tx = (e.clientX / W * 2 - 1) * aspect; ptr.ty = 1 - e.clientY / lvh * 2; ptr.live = true; ptr.at = time; };
   addEventListener('pointermove', move, { passive: true }); document.addEventListener('pointerleave', () => { ptr.live = false; });
@@ -175,7 +123,7 @@ function start() {
   const project = (p, [yaw, pit], [ox, oy, k]) => { const c = Math.cos(yaw), s = Math.sin(yaw), d = Math.cos(pit), e = Math.sin(pit); let x = c * p[0] + s * p[2], z = -s * p[0] + c * p[2], y = d * p[1] - e * z; z = e * p[1] + d * z; const q = CAM / (CAM - z * k); return [(x * k + ox) * q, (y * k + oy) * q, z]; };
 
   function tick(now) {
-    requestAnimationFrame(tick); if (document.hidden) return;
+    requestAnimationFrame(tick); if (document.hidden || inside.open) return;
     const raw = Math.min(.25, (now - last) / 1000 || .016), dt = Math.min(.05, raw); last = now; if (!still) time += dt; intro = Math.min(1, intro + dt / 1.5);
     if (E && ++frames > 40) { slow = lerp(slow, raw > .024 ? 1 : 0, .05); if (slow > .75) { E.thin(); slow = 0; frames = 0; } }
     const sy = scrollY;
@@ -188,16 +136,12 @@ function start() {
     if (css !== tick.css) { tick.css = css; const st = document.documentElement.style, lum = bg[0] * .3 + bg[1] * .59 + bg[2] * .11; st.setProperty('--bg', css); st.backgroundColor = css; st.setProperty('--hud', lum > .42 ? '#0a1e3a' : '#fff'); st.setProperty('--spark', bg[0] > .9 && bg[2] < .5 ? '#fff' : '#ff4a1c'); }
     const past = sy > H * .5; if (past !== tick.past) { tick.past = past; document.body.classList.toggle('scrolled', past); }
 
-    // air: the visitor's breath, or a calm breath of its own
-    if (lungs) breath(dt);
-    const calm = .5 - .5 * Math.cos(time * 1.15); let to = calm; if (lungs) to = airNow.kind > 0 || (lungs.b.on && lungs.b.stage === 'in') ? 1.5 : lungs.b.on ? 0 : .5;
-    air = lerp(air, still ? .5 : to, 1 - Math.exp(-dt * (lungs ? 2.6 : 6))); if (lungs || frames % 3 === 0) panel.style.setProperty('--lung', (.45 + .5 * Math.min(1.1, air)).toFixed(3));
-    let lv = 0; if (!clip.paused && voice) { voice.an.getByteFrequencyData(heard); for (let k = 2; k < 60; k++) lv += heard[k]; lv = clamp(lv / 58 / 255 * 2.2); } level = lerp(level, lv, .25);
+    air = still ? .5 : .5 - .5 * Math.cos(time * 1.15);
     if (sy < H && !still) nameBreathes(time, air);
     const lp = clamp((sy - tops[learnEl][0]) / (tops[learnEl][1] - H)); if (A.id === 9 || B.id === 9) learn(lp);
-    const arrive = B.id === 8 ? clamp((t - .8) / .2) : 0; poster.parentNode.style.opacity = E ? arrive.toFixed(2) : 1;
+    const arrive = B.id === 8 ? clamp((t - .8) / .2) : 0; poster.parentNode.style.opacity = E ? arrive.toFixed(2) : 1; if (B.id === 8) inside.ready().catch(() => {});
     if (!E) return;
-    E.f('u_level', level); E.f('u_air', air); wind = lerp(wind, lungs && lungs.b.stage === 'go' ? (airNow.kind < 0 ? .45 + airNow.loud : airNow.kind > 0 ? -.5 - airNow.loud * .5 : 0) : 0, 1 - Math.exp(-dt * 3.2)); E.f('u_wind', wind); E.f('u_prog', (lp * (REPOS.length - 1) + .6) / REPOS.length);
+    E.f('u_air', air); E.f('u_prog', (lp * (REPOS.length - 1) + .6) / REPOS.length);
 
     ptr.x = lerp(ptr.x, ptr.tx, .1); ptr.y = lerp(ptr.y, ptr.ty, .1); ptr.on = lerp(ptr.on, ptr.live && !still ? 1 : 0, .08);
     const pA = pose(A), pB = pose(B), rA = turn(A), rB = turn(B), face = A.id === 1 || B.id === 1; P1 = pB[2] && B.id === 1 ? pB : pA;

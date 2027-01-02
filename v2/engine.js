@@ -5,7 +5,7 @@ const VS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 in vec2 a_uv; in vec4 a_r; in float a_j;
 uniform int u_A, u_B;
-uniform float u_mix, u_time, u_aspect, u_px, u_intro, u_count, u_gate, u_sizeK, u_dim, u_level, u_air, u_wind, u_prog, u_nDots;
+uniform float u_mix, u_time, u_aspect, u_px, u_intro, u_count, u_gate, u_sizeK, u_dim, u_air, u_prog, u_nDots;
 uniform vec4 u_poseA, u_poseB;   // offset x, offset y, scale, brightness
 uniform vec2 u_rotA, u_rotB;     // yaw, pitch
 uniform vec4 u_lowA, u_hiA, u_lowB, u_hiB;
@@ -28,7 +28,6 @@ vec3 shape(int id, out float heat, out float size){
   if(id==0){                                            // a neuron, in ink. Signals leave the cell body; breath fills it.
     vec4 n=texelFetch(u_neuron,ivec2(gl_VertexID%256,gl_VertexID/256),0); float s=n.w;
     float f=fract(s*1.15-t*.20), fire=exp(-pow((f-.5)*15.,2.))*(.35+.65*step(.5,fract(r.w*7.)));
-    fire=max(fire,u_level*1.4*exp(-pow((fract(s*2.-t*1.1)-.5)*6.,2.)));
     heat=clamp(fire,0.,1.); size=(1.28-.72*min(s,1.))*(1.+fire*.8);
     vec3 p=n.xyz*(1.+u_air*(.05+.11*min(s,1.2)));
     return p+.022*s*vec3(sin(t*.7+p.y*3.),cos(t*.6+p.x*2.5),sin(t*.5+p.x*3.));
@@ -37,7 +36,6 @@ vec3 shape(int id, out float heat, out float size){
     vec2 uv=a_uv; vec4 c=texture(u_img,uv); float l=texture(u_net,uv).r, err=abs(l-c.r), ink=1.-l;
     heat=smoothstep(.10,.34,err); size=.16+1.34*pow(ink,.85)+heat*.35;
     float z=(c.b-.35)*.55+heat*(r.x-.3)*.35;
-    z+=sin(length(uv-vec2(.48,.36))*44.-t*5.)*.05*u_level;
     float y=-(uv.y-.5)*1.9, w=smoothstep(.45,.95,uv.y);
     return vec3((uv.x-.5)*1.9*(1.+.022*u_air*w),y+.012*u_air*(1.-w),z+.05*u_air*w);
   }
@@ -68,7 +66,7 @@ vec3 shape(int id, out float heat, out float size){
   }
   if(id==6){                                            // a voice, as a sphere
     float n=a_j*u_count; float y=1.-2.*a_j, a=n*2.39996323; float s=sqrt(1.-y*y); vec3 d=vec3(cos(a)*s,y,sin(a)*s);
-    float talk=.45+.35*sin(t*1.9)*sin(t*.73)+u_level, h=smoothstep(.0,.85,sin(d.y*9.-t*2.6)*sin(d.x*6.+t*1.1)+.35*cos(d.z*7.-t))*talk*1.5;
+    float talk=.45+.35*sin(t*1.9)*sin(t*.73), h=smoothstep(.0,.85,sin(d.y*9.-t*2.6)*sin(d.x*6.+t*1.1)+.35*cos(d.z*7.-t))*talk*1.5;
     heat=clamp(h*1.3,0.,1.); size=.42+h*1.5; return d*(.56+h*.30+.05*u_air);
   }
   if(id==7){                                            // loss landscape with a descent path
@@ -107,8 +105,6 @@ void main(){
   p+=mid*.22*vec3(sin(p.y*3.+a_r.x*5.),cos(p.x*3.+a_r.y*5.),sin(p.x*2.+a_r.z*6.));
   float i=1.-pow(1.-clamp(u_intro*1.5-a_r.z*.5,0.,1.),3.);
   p=mix((a_r.xyz-.5)*vec3(7.,4.,4.),p,i);
-  if(u_wind>0.){ float g=u_wind*pow(a_r.w,2.2); p+=g*vec3(.75+.5*sin(p.y*5.+u_time*3.),-.55+.45*cos(p.x*4.-u_time*2.4),.5*sin(p.x*3.+a_r.x*6.)); } // blown away
-  else p.xy-=(p.xy-mix(u_poseA.xy,u_poseB.xy,m))*-u_wind*.13*(.5+a_r.w);                          // and pulled back in
   float persp=CAMD/(CAMD-min(p.z,CAMD-.6));
   vec2 s=p.xy*persp, d=s-u_ptr.xy; float q=exp(-dot(d,d)*26.)*u_ptr.z;
   p.xy+=normalize(d+1e-4)*q*.09/persp;
